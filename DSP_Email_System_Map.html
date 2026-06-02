@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DSP Email System — Master Map</title>
+<style>
+  :root{
+    --bg:#f4f1ec; --panel:#ffffff; --ink:#272a33; --muted:#6b7280; --line:#e4ddd2;
+    --accent:#0f766e; --accent-2:#155e75; --accent-soft:#e6f1ef;
+    --done:#16a34a; --done-bg:#e7f6ec; --draft:#d97706; --draft-bg:#fcf1e0;
+    --todo:#94a3b8; --todo-bg:#eef1f4; --na:#c2cad3; --na-bg:#f3f5f7;
+    --shadow:0 1px 2px rgba(20,20,30,.06),0 6px 18px rgba(20,20,30,.05);
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.45; font-size:14px;
+  }
+  a{color:var(--accent)}
+  h1,h2,h3,h4{margin:0;font-weight:650;letter-spacing:-.01em}
+  .wrap{max-width:1280px;margin:0 auto;padding:20px 22px 80px}
+
+  /* Header / toolbar */
+  header.top{position:sticky;top:0;z-index:30;background:rgba(244,241,236,.92);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);padding:12px 22px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+  .brand{display:flex;flex-direction:column;gap:2px;margin-right:auto}
+  .brand h1{font-size:18px}
+  .brand .sub{font-size:12px;color:var(--muted)}
+  .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 12px;border-radius:10px;
+    font-size:13px;font-weight:550;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:.12s}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btn.primary:hover{background:var(--accent-2);color:#fff}
+  .btn.ghost{background:transparent}
+  .saved{font-size:11.5px;color:var(--muted);min-width:120px;text-align:right}
+  .saved b{color:var(--done)}
+
+  /* Dashboard */
+  .dash{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:18px 0 8px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 14px 12px;box-shadow:var(--shadow)}
+  .stat .lbl{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+  .stat .big{font-size:22px;font-weight:700;margin-top:4px}
+  .stat .big small{font-size:13px;color:var(--muted);font-weight:600}
+  .bar{height:6px;border-radius:6px;background:var(--todo-bg);margin-top:9px;overflow:hidden}
+  .bar > span{display:block;height:100%;background:var(--done);border-radius:6px;transition:width .3s}
+
+  /* Section */
+  section.block{margin-top:30px}
+  .sec-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .sec-head h2{font-size:16px}
+  .sec-head .pill{font-size:11px;background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:3px 9px;font-weight:600}
+  .sec-desc{color:var(--muted);font-size:13px;margin:0 0 14px;max-width:880px}
+
+  /* Flow nodes */
+  .flow{display:flex;flex-direction:column;align-items:center;gap:0}
+  .node{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;text-align:center;
+    box-shadow:var(--shadow);min-width:240px;max-width:560px;width:100%}
+  .node.entry{background:#272a33;color:#fff;border-color:#272a33}
+  .node.entry .t{color:#fff}
+  .node .t{font-weight:650;font-size:14px}
+  .node .d{font-size:12px;color:var(--muted);margin-top:3px}
+  .node.split{border-style:dashed;border-color:var(--accent);background:var(--accent-soft)}
+  .node.split .t{color:var(--accent)}
+  .node textarea.inline{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:8px;font:inherit;
+    font-size:12.5px;background:#fff;resize:vertical;min-height:46px}
+  .connector{width:2px;height:22px;background:var(--line)}
+  .fan-label{font-size:12px;color:var(--muted);margin:6px 0}
+
+  /* Lanes */
+  .lanes{display:grid;gap:14px;margin-top:6px}
+  .lanes.cols-6{grid-template-columns:repeat(6,minmax(220px,1fr))}
+  .lanes.cols-3{grid-template-columns:repeat(3,minmax(280px,1fr))}
+  .lane{background:rgba(255,255,255,.55);border:1px solid var(--line);border-radius:var(--radius);padding:12px;display:flex;flex-direction:column;gap:9px}
+  .lane > .lane-head{border-left:4px solid var(--lc,var(--accent));padding-left:10px}
+  .lane-head .ln{font-weight:650;font-size:13.5px}
+  .lane-head .ld{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .lane-head .lp{font-size:11px;color:var(--muted);margin-top:5px;font-weight:600}
+
+  /* Card */
+  .card{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--cc,var(--todo));border-radius:10px;
+    padding:9px 10px;cursor:pointer;transition:.12s;box-shadow:0 1px 1px rgba(0,0,0,.03)}
+  .card:hover{border-color:var(--accent);box-shadow:var(--shadow);transform:translateY(-1px)}
+  .card .ctop{display:flex;align-items:center;gap:8px;justify-content:space-between}
+  .card .clabel{font-weight:600;font-size:12.5px}
+  .card .csub{font-size:12px;color:var(--ink);margin-top:4px;font-weight:550;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .card .csub.empty{color:#aab2bd;font-weight:400;font-style:italic}
+  .badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
+  .b-done{color:var(--done);background:var(--done-bg)}
+  .b-draft{color:var(--draft);background:var(--draft-bg)}
+  .b-todo{color:#56657a;background:var(--todo-bg)}
+  .b-na{color:#8b95a1;background:var(--na-bg)}
+  .card.s-na{opacity:.6}
+  .card-actions{display:flex;gap:6px;margin-top:7px;align-items:center}
+  .mini{font-size:10.5px;border:1px solid var(--line);background:#fff;border-radius:7px;padding:3px 7px;cursor:pointer;color:var(--muted)}
+  .mini:hover{color:#c0392b;border-color:#e3b4ac}
+  select.statussel{font-size:10.5px;border:1px solid var(--line);border-radius:7px;padding:3px 6px;background:#fff;color:var(--ink);cursor:pointer}
+  .add-btn{border:1px dashed var(--line);background:transparent;border-radius:10px;padding:8px;color:var(--muted);font-size:12px;
+    font-weight:600;cursor:pointer;text-align:center}
+  .add-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+  /* Weekly connector note */
+  .dep-note{grid-column:1 / -1;font-size:12px;color:var(--accent);background:var(--accent-soft);border-radius:10px;
+    padding:8px 12px;display:flex;align-items:center;gap:8px;margin-top:-2px}
+
+  /* Engagement */
+  .eng-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:16px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+  .panel h3{font-size:14px;margin-bottom:10px}
+  .ladder{display:flex;flex-direction:column;gap:8px}
+  .rung{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#fbfaf7}
+  .rung .when{font-weight:650;font-size:13px;min-width:140px}
+  .rung .arrow{color:var(--accent);font-weight:700}
+  .rung .reward{font-size:12.5px;color:var(--ink)}
+  .rung .mo{font-weight:700;color:var(--accent)}
+  .r1{border-left:4px solid #38bdf8}.r2{border-left:4px solid #6366f1}.r3{border-left:4px solid #0f766e}
+  .lifecycle{display:flex;flex-direction:column;gap:10px}
+  .lc-row{font-size:12.5px;background:#fbfaf7;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .lc-row b{color:#b45309}
+  .eng-notes{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:12.5px;min-height:70px;resize:vertical;margin-top:6px}
+
+  /* Legend */
+  .legend{display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted);margin:4px 0 0}
+  .legend .item{display:flex;align-items:center;gap:6px}
+  .dot{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+  /* Modal */
+  .overlay{position:fixed;inset:0;background:rgba(20,20,28,.45);display:none;align-items:flex-start;justify-content:center;
+    z-index:60;padding:40px 16px;overflow:auto}
+  .overlay.open{display:flex}
+  .modal{background:var(--panel);border-radius:16px;max-width:620px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden}
+  .modal-head{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;justify-content:space-between}
+  .modal-head h3{font-size:15px}
+  .modal-body{padding:16px 18px;display:flex;flex-direction:column;gap:12px;max-height:64vh;overflow:auto}
+  .field label{display:block;font-size:11.5px;font-weight:650;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px}
+  .field input,.field textarea,.field select{width:100%;border:1px solid var(--line);border-radius:9px;padding:9px 10px;font:inherit;font-size:13px;background:#fff}
+  .field textarea{resize:vertical;min-height:90px}
+  .field.body textarea{min-height:150px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .modal-foot{padding:12px 18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .x{border:none;background:transparent;font-size:20px;cursor:pointer;color:var(--muted);line-height:1}
+  .hint{font-size:11.5px;color:var(--muted)}
+
+  .howto{font-size:12.5px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:10px}
+  .howto b{color:var(--ink)}
+
+  @media (max-width:1100px){.dash{grid-template-columns:repeat(2,1fr)} .lanes.cols-6,.lanes.cols-3{grid-auto-flow:column;grid-auto-columns:minmax(240px,1fr);grid-template-columns:none;overflow-x:auto;padding-bottom:8px} .eng-grid{grid-template-columns:1fr}}
+  @media print{header.top,.toolbar,.add-btn,.card-actions,.btn{display:none!important} body{background:#fff} .card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1>DSP Email System — Master Map</h1>
+    <div class="sub">Dementia Success Path · BayEngage · onboarding tracks + weekly series + engagement logic</div>
+  </div>
+  <div class="toolbar">
+    <button class="btn" id="btnPrint" title="Open the browser print dialog to save a PDF for the presentation">🖨️ Print / PDF</button>
+    <button class="btn" id="btnImport">⬆️ Import</button>
+    <button class="btn primary" id="btnExport">⬇️ Export content</button>
+    <button class="btn ghost" id="btnReset" title="Restore the original structure (your typed content will be cleared)">↺ Reset</button>
+    <input type="file" id="fileInput" accept="application/json,.json" style="display:none" />
+  </div>
+  <div class="saved" id="savedNote">—</div>
+</header>
+
+<div class="wrap">
+
+  <div class="legend" id="legend">
+    <span class="item"><span class="dot" style="background:var(--done)"></span> Done</span>
+    <span class="item"><span class="dot" style="background:var(--draft)"></span> Draft / in progress</span>
+    <span class="item"><span class="dot" style="background:var(--todo)"></span> Not started</span>
+    <span class="item"><span class="dot" style="background:var(--na)"></span> N/A</span>
+    <span class="item">· Click any card to drop in content. Everything autosaves in this browser.</span>
+  </div>
+
+  <!-- Dashboard -->
+  <div class="dash" id="dash"></div>
+
+  <!-- ONBOARDING -->
+  <section class="block">
+    <div class="sec-head">
+      <h2>1 · Onboarding Automation</h2>
+      <span class="pill">triggered when a new subscriber joins</span>
+    </div>
+    <p class="sec-desc">Every new subscriber gets a shared welcome, then the splitting logic routes them into one of six caregiver tracks. Each track runs its own sequence of 4–6 emails written specifically for that situation.</p>
+    <div class="flow">
+      <div class="node entry"><div class="t">📥 New subscriber joins the list</div></div>
+      <div class="connector"></div>
+      <div id="preSplit" style="width:100%;max-width:560px;display:flex;flex-direction:column;gap:9px"></div>
+      <div class="connector"></div>
+      <div class="node split">
+        <div class="t">🔀 Splitting logic — identify the caregiver type</div>
+        <textarea class="inline" id="splitNote" placeholder="Notes on how leads are split (tags, quiz answer, sign-up source, etc.)"></textarea>
+      </div>
+      <div class="connector"></div>
+      <div class="fan-label">⬇ routes into one of six tracks ⬇</div>
+    </div>
+    <div class="lanes cols-6" id="onboardingLanes"></div>
+  </section>
+
+  <!-- WEEKLY -->
+  <section class="block">
+    <div class="sec-head">
+      <h2>2 · Weekly Series</h2>
+      <span class="pill">2–3 emails / week to the whole audience · series can overlap</span>
+    </div>
+    <p class="sec-desc">Different people get value from different things, so three parallel series run each week. Someone engaging with all three receives all three. The Personal Connection series feeds the Get-a-Win series — a "YES" reply opens the door to it.</p>
+    <div class="lanes cols-3" id="weeklyLanes"></div>
+  </section>
+
+  <!-- ENGAGEMENT -->
+  <section class="block">
+    <div class="sec-head">
+      <h2>3 · Engagement &amp; Lifecycle Rules</h2>
+      <span class="pill">applies to every email · powered by BayEngage automation</span>
+    </div>
+    <p class="sec-desc">The deeper someone engages, the longer they keep getting that kind of content. Quiet subscribers get one last chance to stay before they're removed — protecting deliverability and list health.</p>
+    <div class="eng-grid">
+      <div class="panel">
+        <h3>Engagement escalation — "more of what they like"</h3>
+        <div class="ladder">
+          <div class="rung r1"><div class="when">Clicks a link</div><div class="arrow">→</div><div class="reward">gets more of that content for <span class="mo">2 months</span></div></div>
+          <div class="rung r2"><div class="when">Clicks &amp; downloads</div><div class="arrow">→</div><div class="reward">gets more of that content for <span class="mo">3 months</span></div></div>
+          <div class="rung r3"><div class="when">Replies "YES"</div><div class="arrow">→</div><div class="reward">gets more of that content for <span class="mo">6 months</span></div></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Lifecycle / win-back &amp; removal</h3>
+        <div class="lifecycle">
+          <div class="lc-row">No interaction with <b>any onboarding email</b> → send a final <b>"click here to stay on the list"</b> email → removed if no click.</div>
+          <div class="lc-row">No interaction with <b>any weekly email for 90 days</b> → same <b>"click to stay"</b> email → removed if no click.</div>
+        </div>
+        <label style="display:block;font-size:11.5px;font-weight:650;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;margin:14px 0 0">Notes for implementation</label>
+        <textarea class="eng-notes" id="engNotes" placeholder="BayEngage segment/automation notes, tag names, timing tweaks…"></textarea>
+      </div>
+    </div>
+  </section>
+
+  <div class="howto">
+    <b>How to use this:</b> Krista — click any email card to open it and fill in subject, preview text, body/outline, the call-to-action, and a link, then set its status. Everything saves automatically in this browser. When you're ready to hand a batch to Jaimie, hit <b>Export content</b> and send him the file — he loads it with <b>Import</b> and builds it in BayEngage. Use <b>Print / PDF</b> to drop the whole map into a slide.
+  </div>
+</div>
+
+<!-- Editor modal -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="mTitle">Edit email</h3>
+      <button class="x" id="mClose">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="field"><label>Email name / position</label><input id="fLabel" type="text" /></div>
+      <div class="row2">
+        <div class="field"><label>Status</label>
+          <select id="fStatus">
+            <option value="todo">Not started</option>
+            <option value="draft">Draft / in progress</option>
+            <option value="done">Done</option>
+            <option value="na">N/A (not used)</option>
+          </select>
+        </div>
+        <div class="field"><label>CTA button text</label><input id="fCta" type="text" placeholder="e.g. Watch the 60-sec reel" /></div>
+      </div>
+      <div class="field"><label>Subject line</label><input id="fSubject" type="text" /></div>
+      <div class="field"><label>Preview / preheader text</label><input id="fPreview" type="text" /></div>
+      <div class="field body"><label>Body / outline</label><textarea id="fBody" placeholder="Drop the email content or an outline here…"></textarea></div>
+      <div class="field"><label>CTA link / resource URL</label><input id="fLink" type="text" placeholder="https://…" /></div>
+      <div class="field"><label>Notes (for BayEngage build)</label><textarea id="fNotes" placeholder="Tags, triggers, send timing, segment…"></textarea></div>
+    </div>
+    <div class="modal-foot">
+      <span class="hint">Saved automatically as you type.</span>
+      <button class="btn primary" id="mDone">Done</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const STORAGE_KEY = "dsp_email_map_v1";
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const TRACK_COLORS = ["#64748b","#0d9488","#0369a1","#7c3aed","#9333ea","#d97706"];
+
+function newEmail(label, status="todo"){
+  return {id:uid(), label, subject:"", preview:"", body:"", cta:"", link:"", status, notes:""};
+}
+
+function defaultData(){
+  const tracks = [
+    {id:"generic",     name:"Generic",                 desc:"No specific relationship / stage yet"},
+    {id:"parent_em",   name:"Parent — Early/Mid",      desc:"Caring for a parent, early or mid stage"},
+    {id:"parent_late", name:"Parent — Late Stage",     desc:"Caring for a parent, late stage"},
+    {id:"spouse_em",   name:"Spouse — Early/Mid",      desc:"Caring for a spouse, early or mid stage"},
+    {id:"spouse_late", name:"Spouse — Late Stage",     desc:"Caring for a spouse, late stage"},
+    {id:"patient_any", name:"Patient(s) — Any Stage",  desc:"Caring for patient(s) at any stage"}
+  ].map((t,i)=>({
+    ...t, color: TRACK_COLORS[i],
+    emails: [
+      newEmail("Email 2","done"),
+      newEmail("Email 3"), newEmail("Email 4"),
+      newEmail("Email 5"), newEmail("Email 6")
+    ]
+  }));
+
+  const reels = [];
+  for(let i=1;i<=16;i++) reels.push(newEmail("Reel #"+i, i<=13 ? "done":"todo"));
+  const connection = [];
+  for(let i=1;i<=6;i++) connection.push(newEmail("Connection #"+i));
+  const win = [];
+  for(let i=1;i<=6;i++) win.push(newEmail("Win #"+i));
+
+  return {
+    version:1,
+    splitNote:"",
+    engNotes:"",
+    onboarding:{
+      preSplit:[ newEmail("Email 1 — Welcome / Initial","done") ],
+      tracks
+    },
+    weekly:{
+      reels:{name:"Reels", desc:"Quick insights on core problems, least effort. 16 planned for the next 6 months.", color:"#0d9488", emails:reels},
+      connection:{name:"Personal Connection", desc:"“Reply if this is you” — speaks to hot buttons, opens up the WHY.", color:"#7c3aed", emails:connection},
+      win:{name:"Get-a-Win + Resource", desc:"Builds on a Connection reply. Easy win + matching cheatsheet.", color:"#d97706", emails:win}
+    }
+  };
+}
+
+let state = load();
+
+function load(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){ console.warn("load failed", e); }
+  return defaultData();
+}
+let saveTimer=null;
+function save(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const d=new Date();
+    document.getElementById("savedNote").innerHTML = "<b>✓ saved</b> " + d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+  }catch(e){
+    document.getElementById("savedNote").textContent = "⚠ could not save";
+  }
+}
+function debouncedSave(){ clearTimeout(saveTimer); saveTimer=setTimeout(save,300); }
+
+/* ---- list lookup ---- */
+function getList(key){
+  if(key==="pre") return state.onboarding.preSplit;
+  if(key.startsWith("track:")){
+    const id=key.slice(6);
+    const t=state.onboarding.tracks.find(t=>t.id===id);
+    return t?t.emails:[];
+  }
+  if(key==="reels") return state.weekly.reels.emails;
+  if(key==="connection") return state.weekly.connection.emails;
+  if(key==="win") return state.weekly.win.emails;
+  return [];
+}
+function findEmail(key,id){ return getList(key).find(e=>e.id===id); }
+
+/* ---- rendering ---- */
+const STATUS_LABEL={done:"Done",draft:"Draft",todo:"Not started",na:"N/A"};
+const STATUS_COLORVAR={done:"var(--done)",draft:"var(--draft)",todo:"var(--todo)",na:"var(--na)"};
+
+function escapeHtml(s){return (s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
+
+function cardHTML(key,e){
+  const sub = e.subject ? escapeHtml(e.subject)
+            : (e.body ? escapeHtml(e.body.slice(0,80)) : "");
+  const subClass = (e.subject||e.body) ? "csub" : "csub empty";
+  const subText = sub || "Click to add content…";
+  return `<div class="card s-${e.status}" style="--cc:${STATUS_COLORVAR[e.status]}" data-action="edit" data-list="${key}" data-id="${e.id}">
+    <div class="ctop">
+      <span class="clabel">${escapeHtml(e.label)}</span>
+      <span class="badge b-${e.status}">${STATUS_LABEL[e.status]}</span>
+    </div>
+    <div class="${subClass}">${subText}</div>
+    <div class="card-actions" data-stop="1">
+      <select class="statussel" data-action="status" data-list="${key}" data-id="${e.id}">
+        ${["todo","draft","done","na"].map(s=>`<option value="${s}" ${s===e.status?"selected":""}>${STATUS_LABEL[s]}</option>`).join("")}
+      </select>
+      <button class="mini" data-action="del" data-list="${key}" data-id="${e.id}" title="Remove this email">✕ remove</button>
+    </div>
+  </div>`;
+}
+
+function laneHTML(key, title, desc, color, emails){
+  const done = emails.filter(e=>e.status==="done").length;
+  const total = emails.filter(e=>e.status!=="na").length;
+  return `<div class="lane" style="--lc:${color}">
+    <div class="lane-head">
+      <div class="ln">${escapeHtml(title)}</div>
+      <div class="ld">${escapeHtml(desc||"")}</div>
+      <div class="lp">${done}/${total} done</div>
+    </div>
+    ${emails.map(e=>cardHTML(key,e)).join("")}
+    <button class="add-btn" data-action="add" data-list="${key}">+ add email</button>
+  </div>`;
+}
+
+function render(){
+  // pre-split
+  document.getElementById("preSplit").innerHTML =
+    state.onboarding.preSplit.map(e=>cardHTML("pre",e)).join("") +
+    `<button class="add-btn" data-action="add" data-list="pre">+ add a pre-split email</button>`;
+
+  // onboarding lanes
+  document.getElementById("onboardingLanes").innerHTML =
+    state.onboarding.tracks.map(t=>laneHTML("track:"+t.id, t.name, t.desc, t.color, t.emails)).join("");
+
+  // weekly lanes
+  const w=state.weekly;
+  document.getElementById("weeklyLanes").innerHTML =
+    laneHTML("reels", w.reels.name, w.reels.desc, w.reels.color, w.reels.emails) +
+    laneHTML("connection", w.connection.name, w.connection.desc, w.connection.color, w.connection.emails) +
+    laneHTML("win", w.win.name, w.win.desc, w.win.color, w.win.emails) +
+    `<div class="dep-note">↳ A <b>&nbsp;"YES"&nbsp;</b> reply to a Personal Connection email is what unlocks the Get-a-Win series for that person.</div>`;
+
+  // split note + eng notes
+  document.getElementById("splitNote").value = state.splitNote||"";
+  document.getElementById("engNotes").value = state.engNotes||"";
+
+  renderDash();
+}
+
+function groupStats(emails){
+  const total = emails.filter(e=>e.status!=="na").length;
+  const done = emails.filter(e=>e.status==="done").length;
+  return {done,total};
+}
+function statCard(lbl,done,total){
+  const pct = total? Math.round(done/total*100):0;
+  return `<div class="stat"><div class="lbl">${lbl}</div>
+    <div class="big">${done}<small>/${total}</small></div>
+    <div class="bar"><span style="width:${pct}%"></span></div></div>`;
+}
+function renderDash(){
+  const onb = [].concat(state.onboarding.preSplit, ...state.onboarding.tracks.map(t=>t.emails));
+  const o=groupStats(onb), r=groupStats(state.weekly.reels.emails),
+        c=groupStats(state.weekly.connection.emails), wn=groupStats(state.weekly.win.emails);
+  const all=[...onb,...state.weekly.reels.emails,...state.weekly.connection.emails,...state.weekly.win.emails];
+  const a=groupStats(all);
+  document.getElementById("dash").innerHTML =
+    statCard("Onboarding emails",o.done,o.total)+
+    statCard("Weekly · Reels",r.done,r.total)+
+    statCard("Weekly · Connection",c.done,c.total)+
+    statCard("Weekly · Get-a-Win",wn.done,wn.total)+
+    statCard("All content",a.done,a.total);
+}
+
+/* ---- editor modal ---- */
+let editing=null; // {key,id}
+const $=id=>document.getElementById(id);
+function openEditor(key,id){
+  const e=findEmail(key,id); if(!e) return;
+  editing={key,id};
+  $("mTitle").textContent = e.label || "Edit email";
+  $("fLabel").value=e.label||""; $("fStatus").value=e.status||"todo";
+  $("fSubject").value=e.subject||""; $("fPreview").value=e.preview||"";
+  $("fBody").value=e.body||""; $("fCta").value=e.cta||"";
+  $("fLink").value=e.link||""; $("fNotes").value=e.notes||"";
+  $("overlay").classList.add("open");
+}
+function closeEditor(){ $("overlay").classList.remove("open"); editing=null; render(); }
+function bindEditorField(inputId, prop){
+  $(inputId).addEventListener("input", ()=>{
+    if(!editing) return;
+    const e=findEmail(editing.key,editing.id); if(!e) return;
+    e[prop]=$(inputId).value;
+    if(prop==="label") $("mTitle").textContent=e.label||"Edit email";
+    debouncedSave();
+  });
+}
+["fLabel:label","fSubject:subject","fPreview:preview","fBody:body","fCta:cta","fLink:link","fNotes:notes","fStatus:status"]
+  .forEach(p=>{const[a,b]=p.split(":");bindEditorField(a,b);});
+
+/* ---- event delegation ---- */
+document.addEventListener("click",ev=>{
+  const t=ev.target;
+  if(t.closest("[data-stop]") && !t.matches("[data-action='del']")) return; // let selects work without opening editor
+  const el=t.closest("[data-action]");
+  if(!el) return;
+  const action=el.dataset.action, key=el.dataset.list, id=el.dataset.id;
+  if(action==="edit"){ openEditor(key,id); }
+  else if(action==="add"){
+    const list=getList(key);
+    list.push(newEmail("New email"));
+    save(); render();
+  }
+  else if(action==="del"){
+    const e=findEmail(key,id);
+    if(confirm(`Remove "${e?e.label:"this email"}"? This can't be undone.`)){
+      const list=getList(key); const i=list.findIndex(x=>x.id===id);
+      if(i>-1) list.splice(i,1); save(); render();
+    }
+  }
+});
+document.addEventListener("change",ev=>{
+  const el=ev.target.closest("[data-action='status']");
+  if(!el) return;
+  const e=findEmail(el.dataset.list, el.dataset.id);
+  if(e){ e.status=el.value; save(); render(); }
+});
+
+$("splitNote").addEventListener("input",e=>{state.splitNote=e.target.value;debouncedSave();});
+$("engNotes").addEventListener("input",e=>{state.engNotes=e.target.value;debouncedSave();});
+$("mClose").addEventListener("click",closeEditor);
+$("mDone").addEventListener("click",closeEditor);
+$("overlay").addEventListener("click",e=>{ if(e.target===$("overlay")) closeEditor(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape" && $("overlay").classList.contains("open")) closeEditor(); });
+
+/* ---- export / import / reset / print ---- */
+$("btnExport").addEventListener("click",()=>{
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  const d=new Date(); const stamp=d.toISOString().slice(0,10);
+  a.href=URL.createObjectURL(blob);
+  a.download=`DSP-email-content-${stamp}.json`;
+  a.click(); URL.revokeObjectURL(a.href);
+});
+$("btnImport").addEventListener("click",()=>$("fileInput").click());
+$("fileInput").addEventListener("change",ev=>{
+  const file=ev.target.files[0]; if(!file) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const data=JSON.parse(r.result);
+      if(!data.onboarding||!data.weekly) throw new Error("Not a DSP map file");
+      state=data; save(); render();
+      alert("Content imported.");
+    }catch(e){ alert("Could not read that file: "+e.message); }
+    ev.target.value="";
+  };
+  r.readAsText(file);
+});
+$("btnReset").addEventListener("click",()=>{
+  if(confirm("Reset to the original structure? Any content you've typed in this browser will be cleared.\n\nTip: Export first if you want to keep it.")){
+    state=defaultData(); save(); render();
+  }
+});
+$("btnPrint").addEventListener("click",()=>window.print());
+
+/* ---- init ---- */
+render();
+save();
+</script>
+</body>
+</html>

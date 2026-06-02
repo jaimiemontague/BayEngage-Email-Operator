@@ -1,0 +1,39 @@
+# ============================================================
+# Sensitive data — never commit (this repo is PUBLIC)
+# ============================================================
+
+# Real contact PII (names, emails, health/caregiving details)
+EngageBay Initial 220 FB Lead Test ReImport to Active Status.csv
+
+# Run logs — contain real contact data printed during imports/cleanups
+logs/
+
+# Live AWS infrastructure identifiers (account id, function/cloudfront URLs, ARNs)
+infra/cdk-outputs.json
+infra/synth_output.yaml
+infra/*log.txt
+
+# Local Claude Code settings
+.claude/settings.local.json
+
+# Secrets (should always be env vars, but guard anyway)
+.env
+*.env
+
+# ============================================================
+# Build artifacts & virtualenvs
+# ============================================================
+.venv/
+venv/
+infra/.venv/
+infra/cdk.out/
+cdk.out/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# ============================================================
+# OS / editor cruft
+# ============================================================
+.DS_Store
+Thumbs.db
